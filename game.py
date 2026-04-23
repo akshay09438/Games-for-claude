@@ -28,6 +28,7 @@ class _AsyncKeys:
         if vk is None:
             return False
         return window_manager.get_key_state(vk)
+
 from generate_sprites import build_sprites
 from systems.camera   import Camera
 from systems.particle import ParticleSystem
@@ -36,68 +37,73 @@ from entities.mario   import Mario
 from entities.heart   import Heart
 from ui.hud           import HUD
 
+_GAME_OVER_DURATION = 3.5   # seconds before auto-restart
+
 
 class Game:
     def __init__(self):
         # ── Display ──────────────────────────────────────────────────────────
         info = pygame.display.Info()
         w, h = info.current_w, info.current_h
-        # Use actual monitor size so the overlay covers the whole screen
-        self.screen = pygame.display.set_mode(
-            (w, h),
-            pygame.NOFRAME
-        )
+        self.screen = pygame.display.set_mode((w, h), pygame.NOFRAME)
         S.SCREEN_WIDTH  = w
         S.SCREEN_HEIGHT = h
         S.GROUND_Y      = h - S.TILE_SIZE * 2
 
-        # Transparent, always-on-top, no taskbar icon
         window_manager.setup(S.CHROMA_KEY)
 
         self.clock   = pygame.time.Clock()
         self.running = True
 
-        # ── Assets ───────────────────────────────────────────────────────────
+        # ── Assets (built once, reused across restarts) ───────────────────────
         self.sprites = build_sprites()
 
-        # ── Systems ──────────────────────────────────────────────────────────
-        self.camera    = Camera(w)
+        # ── HUD (persists across restarts so font cache is warm) ─────────────
+        self.hud = HUD()
+
+        # ── Persistent records ────────────────────────────────────────────────
+        self.high_score = self._load_high_score()
+
+        # ── Start first round ─────────────────────────────────────────────────
+        self._reset()
+
+    # ── Reset — wipes everything except sprites, hud, high_score ─────────────
+    def _reset(self):
+        S.MAX_WALK_SPEED = S.BASE_WALK_SPEED
+        S.MAX_RUN_SPEED  = S.BASE_RUN_SPEED
+
+        self.camera    = Camera(S.SCREEN_WIDTH)
         self.particles = ParticleSystem()
+        self.level     = Level(self.sprites, self.particles)
+        self.level.generate_initial(S.SCREEN_WIDTH)
 
-        # ── World ────────────────────────────────────────────────────────────
-        self.level = Level(self.sprites, self.particles)
-        self.level.generate_initial(w)
-
-        # ── Player ───────────────────────────────────────────────────────────
+        spawn_x = S.SCREEN_WIDTH * 0.35
+        spawn_y = S.GROUND_Y - S.TILE_SIZE * 2
         self.mario = Mario(
-            world_x = w * 0.35,
-            world_y = S.GROUND_Y - S.TILE_SIZE * 2,  # Big Mario = 2 tiles tall
-            sprites = self.sprites,
+            world_x   = spawn_x,
+            world_y   = spawn_y,
+            sprites   = self.sprites,
             particles = self.particles,
         )
 
-        # ── UI ───────────────────────────────────────────────────────────────
-        self.hud = HUD()
-
-        # ── Hearts (falling collectibles) ────────────────────────────────────
         self.hearts: list[Heart] = []
-        self.heart_timer = 0.0
-        self.heart_interval = 1.5   # seconds between new hearts
+        self.heart_timer    = 0.0
+        self.heart_interval = 1.5
 
-        # ── Score ────────────────────────────────────────────────────────────
-        self.score = self._load_high_score()
-        self.high_score = self.score
+        self.score          = 0
+        self.lives          = S.INITIAL_LIVES
 
-        # ── Respawn ───────────────────────────────────────────────────────────
+        self._spawn_y       = spawn_y
         self._respawn_timer = 0.0
-        self._respawn_delay = 2.0   # seconds after death before respawn
-        self._spawn_x = w * 0.35
-        self._spawn_y = S.GROUND_Y - S.TILE_SIZE * 2  # Big Mario = 2 tiles tall
+        self._respawn_delay = 2.0
+
+        self._state             = "play"   # "play" | "game_over"
+        self._game_over_timer   = 0.0
 
     # ── Main loop ─────────────────────────────────────────────────────────────
     def run(self):
         while self.running:
-            dt = min(self.clock.tick(S.FPS) / 1000.0, 0.05)  # cap at 50 ms
+            dt = min(self.clock.tick(S.FPS) / 1000.0, 0.05)
 
             self._handle_events()
             self._update(dt)
@@ -110,44 +116,66 @@ class Game:
 
     # ── Events ────────────────────────────────────────────────────────────────
     def _handle_events(self):
-        # Drain pygame event queue (keeps SDL happy)
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
 
-        # ESC via OS-level key state — works even without window focus
         if window_manager.get_key_state(window_manager.VK_ESCAPE):
             self.running = False
 
     # ── Update ────────────────────────────────────────────────────────────────
     def _update(self, dt: float):
-        # Build a key-state dict using GetAsyncKeyState (no focus needed)
+        if self._state == "game_over":
+            self._game_over_timer += dt
+            if self._game_over_timer >= _GAME_OVER_DURATION:
+                self._save_high_score()
+                self._reset()
+            return
+
         keys = _AsyncKeys()
 
-        # Mario
-        points = self.mario.update(dt, keys, self.level.get_all_tiles())
+        # Difficulty speed scaling — bonus grows every 4000px of camera travel
+        bonus = min(120, int(self.camera.x / 4000) * 20)
+        S.MAX_WALK_SPEED = S.BASE_WALK_SPEED + bonus
+        S.MAX_RUN_SPEED  = S.BASE_RUN_SPEED  + bonus
+
+        # Mario update
+        points = self.mario.update(dt, keys, self.level.get_nearby_tiles(self.mario.world_x))
         self.score += points
 
-        # Respawn after death
+        # Pit death — Mario fell below screen
+        if not self.mario.dead and self.mario.world_y > S.SCREEN_HEIGHT + 50:
+            self.mario.dead       = True
+            self.mario.vel_y      = 0
+            self.mario._dead_timer = 0.0
+
+        # Respawn / lives logic
         if self.mario.dead:
             self._respawn_timer += dt
             if self._respawn_timer >= self._respawn_delay:
                 self._respawn_timer = 0.0
-                # Respawn at current camera center so Mario is always visible
-                respawn_x = self.camera.x + S.SCREEN_WIDTH * 0.35
-                self.mario.respawn(respawn_x, self._spawn_y)
+                if self.lives > 0:
+                    self.lives -= 1
+                    respawn_x = self.camera.x + S.SCREEN_WIDTH * 0.35
+                    self.mario.respawn(respawn_x, self._spawn_y)
+                else:
+                    # No lives left — game over
+                    if self.score > self.high_score:
+                        self.high_score = self.score
+                    self._state           = "game_over"
+                    self._game_over_timer = 0.0
 
-        # Camera follows Mario
+        # Camera
         self.camera.update(self.mario.world_x)
 
-        # Level (chunks + enemies)
+        # Level
         enemy_points = self.level.update(dt, self.mario, self.camera.x)
-        self.score += enemy_points
+        self.score  += enemy_points
 
         # Hearts
         self.heart_timer += dt
         if self.heart_timer >= self.heart_interval:
-            self.heart_timer = 0.0
+            self.heart_timer    = 0.0
             self.heart_interval = random.uniform(0.8, 2.5)
             sx = random.randint(0, S.SCREEN_WIDTH)
             wx = sx + self.camera.x
@@ -169,29 +197,24 @@ class Game:
 
     # ── Draw ──────────────────────────────────────────────────────────────────
     def _draw(self):
-        # CRITICAL: fill with chroma key first (makes background transparent)
         self.screen.fill(S.CHROMA_KEY)
 
         cx = self.camera.x
 
-        # World (tiles, blocks, pipes, clouds)
         self.level.draw(self.screen, cx)
 
-        # Enemies
-        # (drawn inside level.draw)
-
-        # Hearts
         for h in self.hearts:
             h.draw(self.screen, cx)
 
-        # Mario
         self.mario.draw(self.screen, cx)
 
-        # Particles
         self.particles.draw(self.screen, cx)
 
-        # HUD
-        self.hud.draw(self.screen, self.score)
+        self.hud.draw(self.screen, self.score, self.lives, self.camera.x)
+
+        if self._state == "game_over":
+            remaining = max(0.0, _GAME_OVER_DURATION - self._game_over_timer)
+            self.hud.draw_game_over(self.screen, self.high_score, remaining)
 
     # ── Persistence ───────────────────────────────────────────────────────────
     def _load_high_score(self) -> int:

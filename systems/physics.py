@@ -26,6 +26,16 @@ def resolve_tile_collisions(entity, tiles: list) -> None:
             continue
         tr = tile.rect
         if entity.rect.colliderect(tr):
+            # Compute overlap depths on each axis.
+            # Only treat as a wall (side) collision when Y overlap exceeds X overlap.
+            # If X overlap >= Y overlap the entity is landing/leaving from above/below
+            # — let the Y pass handle it instead of wrongly stopping horizontal movement.
+            x_overlap = (min(entity.rect.right,  tr.right)
+                         - max(entity.rect.left,  tr.left))
+            y_overlap = (min(entity.rect.bottom, tr.bottom)
+                         - max(entity.rect.top,   tr.top))
+            if y_overlap <= x_overlap:
+                continue
             if entity.vel_x > 0:
                 entity.rect.right = tr.left
                 entity.vel_x = 0
@@ -52,11 +62,3 @@ def resolve_tile_collisions(entity, tiles: list) -> None:
                 if hasattr(tile, 'on_hit_from_below'):
                     tile.on_hit_from_below(entity)
     entity.world_y = float(entity.rect.y)
-
-    # ── Ground clamp ──────────────────────────────────────────────────────────
-    ground_top = S.GROUND_Y
-    if entity.rect.bottom >= ground_top:
-        entity.rect.bottom = ground_top
-        entity.world_y = float(entity.rect.y)
-        entity.vel_y = 0
-        entity.on_ground = True

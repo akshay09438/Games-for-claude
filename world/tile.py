@@ -91,6 +91,7 @@ class QuestionTile(Tile):
 
 
 class GroundTile(Tile):
+    solid = True
     def __init__(self, wx, wy, sprites):
         super().__init__(wx, wy, "ground", sprites)
 

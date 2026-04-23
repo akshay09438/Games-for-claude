@@ -51,6 +51,7 @@ class Mario:
 
         # Auto-jump: gives full held-gravity even without SPACE pressed
         self._auto_jump_hold = False
+        self._auto_jump_cd = 0.0   # cooldown prevents chain auto-jumps after landing
 
         # Animation
         self._anim_timer = 0.0
@@ -99,8 +100,7 @@ class Mario:
     # ── Update ────────────────────────────────────────────────────────────────
     def update(self, dt: float, keys, tiles: list) -> int:
         self._score_delta = 0
-        self._fb_cooldown = max(0.0, self._fb_cooldown - dt)
-
+        self._fb_cooldown   = max(0.0, self._fb_cooldown - dt)
         if self.dead:
             self._dead_update(dt)
             return 0
@@ -112,28 +112,15 @@ class Mario:
         resolve_tile_collisions(self, tiles)
         self._update_rect()
 
-        # Auto-jump 1: velocity-drop detection — Mario ran into a wall this frame
-        if pre_vx > 30 and self.vel_x < 10 and self.on_ground and not self._jump_held:
+        # Auto-jump: only fires when Mario physically ran into a wall this frame.
+        # pre_vx was fast; after collision physics zeroed vel_x → jump over it.
+        if (pre_vx > 30 and self.vel_x < 10
+                and self.on_ground and not self._jump_held):
             self.vel_y = S.JUMP_VELOCITY
             self._jump_held = True
-            self._auto_jump_hold = True   # full-power jump (≈3.5 tiles)
+            self._auto_jump_hold = True
             self._jump_held_timer = 0.0
             self.on_ground = False
-
-        # Auto-jump 2: lookahead — detect wall ahead and jump EARLY so Mario
-        # has time to rise above the obstacle before reaching it.
-        # 80 px head-start = ~0.4 s at walk speed → Mario rises ~180 px,
-        # clearing any height-2 pipe (96 px) or 2-tile platform without stalling.
-        elif self.on_ground and not self._jump_held and self.vel_x > 50:
-            look_rect = pygame.Rect(self.rect.right + 2, self.rect.y, 80, self.rect.height)
-            for tile in tiles:
-                if tile.solid and look_rect.colliderect(tile.rect):
-                    self.vel_y = S.JUMP_VELOCITY
-                    self._jump_held = True
-                    self._auto_jump_hold = True
-                    self._jump_held_timer = 0.0
-                    self.on_ground = False
-                    break
 
         self._animate(dt, keys)
         self._update_invincibility(dt)
@@ -182,6 +169,9 @@ class Mario:
             self._jump_held_timer += dt   # gravity reduced in _apply_gravity
 
         if not jump and not self._auto_jump_hold:
+            # Short-hop: bleed off upward momentum so a brief tap gives a small jump
+            if self._jump_held and self.vel_y < 0:
+                self.vel_y = max(self.vel_y, S.MIN_JUMP_VELOCITY)
             self._jump_held = False
 
         # ── Fireball — always allowed (no form restriction) ───────────────────
@@ -332,5 +322,6 @@ class Mario:
         self._jump_held = False
         self._jump_held_timer = 0.0
         self._auto_jump_hold = False
+        self._auto_jump_cd = 0.0
         self._fireballs.clear()
         self._update_rect()

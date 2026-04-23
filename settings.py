@@ -26,7 +26,8 @@ WALK_ACCEL        = 1200   # px / s²
 RUN_ACCEL         = 2000   # px / s²
 MAX_WALK_SPEED    = 200    # px / s  (auto-run speed)
 MAX_RUN_SPEED     = 380    # px / s  (SHIFT speed)
-JUMP_VELOCITY     = -650   # px / s  — enough to clear 3-tile platforms
+JUMP_VELOCITY     = -800   # px / s  — enough to clear 4-tile platforms
+MIN_JUMP_VELOCITY = -380   # px / s  — vel_y is clamped to this on early SPACE release (short-hop)
 HOLD_JUMP_GRAVITY = 1000   # gravity while holding SPACE (higher = less floaty)
 FRICTION          = 0.75   # friction when no input
 STOMP_BOUNCE      = -320   # upward velocity after stomping an enemy
@@ -61,6 +62,11 @@ WHITE  = (255, 255, 255)
 BLACK  = (0,   0,   0  )
 YELLOW = (255, 220, 0  )
 RED    = (200, 40,  40 )
+
+# ── Lives / Difficulty ────────────────────────────────────────────────────────
+INITIAL_LIVES  = 3
+BASE_WALK_SPEED = 200   # px/s  (difficulty scaling adjusts MAX_WALK_SPEED/MAX_RUN_SPEED)
+BASE_RUN_SPEED  = 380
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 import os, pathlib

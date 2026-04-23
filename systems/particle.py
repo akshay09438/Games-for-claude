@@ -105,13 +105,15 @@ class ParticleSystem:
 
     # ── Update / Draw ─────────────────────────────────────────────────────────
     def update(self, dt: float):
-        for p in self._particles[:]:
+        alive = []
+        for p in self._particles:
             p.x    += p.vx * dt
             p.y    += p.vy * dt
-            p.vy   += S.GRAVITY * 0.3 * dt   # light gravity
+            p.vy   += S.GRAVITY * 0.3 * dt
             p.life -= dt
-            if p.life <= 0:
-                self._particles.remove(p)
+            if p.life > 0:
+                alive.append(p)
+        self._particles = alive
 
     def draw(self, screen: pygame.Surface, camera_x: float):
         for p in self._particles:

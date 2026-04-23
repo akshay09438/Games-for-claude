@@ -28,6 +28,7 @@ class Fireball:
         # Bounce off ground
         if self.world_y + 16 >= S.GROUND_Y:
             self.world_y = S.GROUND_Y - 16
+            self.rect.y  = int(self.world_y)   # sync before tile loop to avoid GroundTile hit
             self.vel_y   = -250
             self._bounces += 1
             if self._bounces >= self.MAX_BOUNCES:

@@ -479,12 +479,16 @@ def build_sprites() -> dict:
     for i in range(12):
         raw[f"heart_{i}"] = _heart(i * 30)
 
-    # ── Scale everything ×2 ────────────────────────────────────────────────────
+    # ── Scale and convert to display format for fast blitting ──────────────────
     sprites = {}
     for name, surf in raw.items():
-        sprites[name] = _scale(surf)
-        # Also provide left-facing variants for Mario
+        scaled = _scale(surf)
+        converted = scaled.convert()   # match display pixel format — eliminates per-blit conversion
+        converted.set_colorkey(CHROMA)
+        sprites[name] = converted
         if name.startswith("mario"):
-            sprites[name + "_left"] = _flip_h(sprites[name])
+            flipped = _flip_h(converted)
+            flipped.set_colorkey(CHROMA)
+            sprites[name + "_left"] = flipped
 
     return sprites
