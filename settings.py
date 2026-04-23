@@ -42,6 +42,7 @@ FIREBALL_SPEED  = 400      # px / s
 CLOUD_SPEED     = 20       # px / s (decoration only)
 
 # ── Score values ──────────────────────────────────────────────────────────────
+SCORE_POWERUP        = 0     # power-ups give no score (just the upgrade)
 SCORE_GOOMBA_STOMP   = 100
 SCORE_KOOPA_STOMP    = 100
 SCORE_SHELL_KILL     = 200

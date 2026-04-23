@@ -57,17 +57,19 @@ class BrickTile(Tile):
                     self.world_y
                 )
             entity.add_score(S.SCORE_BRICK_BREAK)
+            from systems.sound import sounds
+            sounds.play("brick_break")
         else:
-            # Bump animation (simple — just a score pop)
             pass
 
 
 class QuestionTile(Tile):
-    def __init__(self, wx, wy, sprites, particles=None):
+    def __init__(self, wx, wy, sprites, particles=None, contents="coin", on_spawn=None):
         super().__init__(wx, wy, "question", sprites)
         self.particles = particles
         self.hit = False
-        self.contents = "coin"   # coin | mushroom | star
+        self.contents = contents
+        self._on_spawn = on_spawn   # callable(item_type, wx, wy) or None
 
     def on_hit_from_below(self, entity):
         from entities.mario import Mario
@@ -75,18 +77,21 @@ class QuestionTile(Tile):
             return
         self.hit = True
         self.kind = "question_hit"
-        entity.add_score(S.SCORE_QUESTION_HIT)
-        if self.particles:
-            self.particles.add_coin_popup(
-                self.world_x + S.TILE_SIZE // 2,
-                self.world_y - S.TILE_SIZE
-            )
-        # Power-up delivery
-        if self.contents == "mushroom" and entity.form == "small":
-            entity.grow()
-        elif self.contents == "star":
-            entity.become_invincible()
+        from systems.sound import sounds
+
+        if self.contents in ("mushroom", "fire_flower"):
+            if self._on_spawn:
+                self._on_spawn(self.contents,
+                               self.world_x,
+                               self.world_y - S.TILE_SIZE)
         else:
+            entity.add_score(S.SCORE_QUESTION_HIT)
+            sounds.play("coin")
+            if self.particles:
+                self.particles.add_coin_popup(
+                    self.world_x + S.TILE_SIZE // 2,
+                    self.world_y - S.TILE_SIZE
+                )
             entity.add_score(S.SCORE_COIN)
 
 
