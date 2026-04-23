@@ -21,6 +21,7 @@ class Goomba:
         self._anim_timer = 0.0
         self._anim_frame = 0
         self.facing = -1   # -1=left, 1=right
+        self._was_moving = True
 
         ts = S.TILE_SIZE
         self.rect = pygame.Rect(int(world_x), int(world_y), ts, ts)
@@ -51,6 +52,7 @@ class Goomba:
             self._anim_timer = 0.0
             self._anim_frame = (self._anim_frame + 1) % 2
 
+        self._was_moving = (self.vel_x != 0)
         return 0
 
     def check_mario_collision(self, mario) -> int:
@@ -80,6 +82,8 @@ class Goomba:
         self.vel_x = 0
         self.vel_y = 0
         self.rect.height = S.TILE_SIZE // 2
+        from systems.sound import sounds
+        sounds.play("stomp")
 
     def check_fireball(self, fb) -> int:
         if self.dead or self._squished:

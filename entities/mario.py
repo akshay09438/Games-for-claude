@@ -83,6 +83,18 @@ class Mario:
             self.form = BIG
             self.world_y -= S.TILE_SIZE // 2
             self._update_rect()
+            from systems.sound import sounds
+            sounds.play("grow")
+
+    def become_fire(self):
+        if self.form != FIRE:
+            if self.form == SMALL:
+                self.world_y -= S.TILE_SIZE   # fire is same height as big
+            self.form = FIRE
+            self._update_rect()
+            self.invincible = True
+            self.invincible_timer = 2.0
+            self.flash_timer = 0.1
 
     def become_invincible(self):
         self.invincible = True
@@ -101,6 +113,7 @@ class Mario:
     def update(self, dt: float, keys, tiles: list) -> int:
         self._score_delta = 0
         self._fb_cooldown   = max(0.0, self._fb_cooldown - dt)
+        self._auto_jump_cd  = max(0.0, self._auto_jump_cd - dt)
         if self.dead:
             self._dead_update(dt)
             return 0
@@ -115,12 +128,14 @@ class Mario:
         # Auto-jump: only fires when Mario physically ran into a wall this frame.
         # pre_vx was fast; after collision physics zeroed vel_x → jump over it.
         if (pre_vx > 30 and self.vel_x < 10
-                and self.on_ground and not self._jump_held):
+                and self.on_ground and not self._jump_held
+                and self._auto_jump_cd <= 0.0):
             self.vel_y = S.JUMP_VELOCITY
             self._jump_held = True
             self._auto_jump_hold = True
             self._jump_held_timer = 0.0
             self.on_ground = False
+            self._auto_jump_cd = 0.4
 
         self._animate(dt, keys)
         self._update_invincibility(dt)
@@ -164,6 +179,8 @@ class Mario:
             self._jump_held = True
             self._jump_held_timer = 0.0
             self.on_ground = False
+            from systems.sound import sounds
+            sounds.play("jump")
 
         if self._jump_held and self.vel_y < 0 and (jump or self._auto_jump_hold):
             self._jump_held_timer += dt   # gravity reduced in _apply_gravity
@@ -183,6 +200,8 @@ class Mario:
                 Fireball(spawn_x, spawn_y, self.facing, self.sprites)
             )
             self._fb_cooldown = 0.30
+            from systems.sound import sounds
+            sounds.play("fireball")
 
     def _apply_gravity(self, dt: float, keys):
         jump = keys[pygame.K_SPACE]
@@ -303,6 +322,8 @@ class Mario:
             self.dead = True
             self.vel_y = -400
             self._dead_timer = 0.0
+            from systems.sound import sounds
+            sounds.play("death")
 
     def respawn(self, world_x: float, world_y: float):
         """Reset Mario to a safe position after dying."""

@@ -126,6 +126,111 @@ NORMAL_CHUNKS = [
         ("question",  5, -4),
         ("brick",    12, -4),
     ], "gaps": []},
+
+    # Chunk J — Staircase Up (5 rising steps)
+    {"cmds": [
+        ("platform",  1, -2, 3),
+        ("platform",  5, -4, 3),
+        ("platform",  9, -6, 3),
+        ("platform", 14, -4, 3),
+        ("platform", 20, -2, 3),
+        ("goomba",   3, -2),
+        ("koopa",    17),
+    ], "gaps": []},
+
+    # Chunk K — Coin Row (8 coins in a line)
+    {"cmds": [
+        ("coin",  4, -3), ("coin",  5, -3), ("coin",  6, -3),
+        ("coin",  7, -3), ("coin",  8, -3), ("coin",  9, -3),
+        ("coin", 10, -3), ("coin", 11, -3),
+        ("goomba",  2, 0),
+        ("goomba", 20, 0),
+        ("koopa",  25),
+    ], "gaps": []},
+
+    # Chunk L — Pipe Gauntlet (4 pipes, piranhas in 2)
+    {"cmds": [
+        ("pipe",    3, 2), ("piranha", 3),
+        ("pipe",    9, 3),
+        ("pipe",   16, 2), ("piranha", 16),
+        ("pipe",   22, 3),
+        ("goomba",  6, 0),
+        ("goomba", 12, 0),
+    ], "gaps": []},
+
+    # Chunk M — Platform Hop (6 small platforms)
+    {"cmds": [
+        ("platform",  1, -3, 2),
+        ("platform",  5, -3, 2),
+        ("platform",  9, -3, 2),
+        ("platform", 13, -3, 2),
+        ("platform", 17, -3, 2),
+        ("platform", 22, -3, 2),
+        ("coin",  2, -6), ("coin",  6, -6), ("coin", 10, -6),
+        ("coin", 14, -6), ("coin", 18, -6), ("coin", 23, -6),
+        ("goomba", 25, 0),
+    ], "gaps": []},
+
+    # Chunk N — Coin Block Heaven (9 question blocks 3×3)
+    {"cmds": [
+        ("question",  5, -4), ("question",  6, -4), ("question",  7, -4),
+        ("question",  5, -7), ("question",  6, -7), ("question",  7, -7),
+        ("question",  5,-10), ("question",  6,-10), ("question",  7,-10),
+        ("goomba",    2,   0), ("goomba",   14,  0),
+        ("red_koopa", 22),
+    ], "gaps": []},
+
+    # Chunk O — Castle Bricks (dense bricks, red koopas)
+    {"cmds": [
+        ("brick",  2, -4), ("brick",  3, -4), ("brick",  4, -4),
+        ("brick",  8, -4), ("brick",  9, -4), ("brick", 10, -4),
+        ("brick", 15, -4), ("brick", 16, -4), ("brick", 17, -4),
+        ("brick",  2, -7), ("brick",  3, -7),
+        ("brick", 14, -7), ("brick", 15, -7),
+        ("red_koopa",  6),
+        ("red_koopa", 19),
+        ("goomba",    12, 0),
+    ], "gaps": []},
+
+    # Chunk P — Enemy Gauntlet (dense enemies, open field)
+    {"cmds": [
+        ("goomba",  2, 0), ("goomba",  5, 0), ("goomba",  8, 0),
+        ("goomba", 11, 0), ("goomba", 14, 0),
+        ("koopa",  18),
+        ("red_koopa", 22),
+        ("question",  6, -4),
+        ("question", 12, -4),
+    ], "gaps": []},
+
+    # Chunk Q — Moving Platform bridge + coins
+    {"cmds": [
+        ("moving_platform",  4, -4, 3, "horizontal", 6),
+        ("moving_platform", 18, -4, 3, "vertical",   3),
+        ("coin",  5, -7), ("coin",  6, -7), ("coin",  7, -7),
+        ("question",  13, -4),
+        ("goomba",  2, 0),
+        ("koopa",  24),
+    ], "gaps": []},
+
+    # Chunk R — Tall Pipe + Hidden Coin Above
+    {"cmds": [
+        ("pipe",    6, 4),
+        ("pipe",   18, 3),
+        ("coin",    7, -6), ("coin",  8, -6),
+        ("question",14, -6),
+        ("goomba",  2, 0),
+        ("goomba", 12, 0),
+        ("goomba", 22, 0),
+    ], "gaps": []},
+
+    # Chunk S — Piranha Row (3 pipes, staggered plant phases)
+    {"cmds": [
+        ("pipe",    4, 2), ("piranha",  4),
+        ("pipe",   12, 2), ("piranha", 12),
+        ("pipe",   20, 2), ("piranha", 20),
+        ("goomba",  7, 0),
+        ("goomba", 16, 0),
+    ], "gaps": []},
 ]
 
 GAP_CHUNKS = [
@@ -169,6 +274,23 @@ GAP_CHUNKS = [
         ("goomba",    2,  0),
         ("goomba",   20,  0),
     ], "gaps": [(13, 16)]},
+
+    # Double Gap — two 3-tile pits with a platform between
+    {"cmds": [
+        ("platform", 12, -3, 4),
+        ("question", 13, -6),
+        ("goomba",  2, 0),
+        ("koopa",  24),
+    ], "gaps": [(5, 8), (19, 22)]},
+
+    # Moving Bridge — only way across is a moving platform
+    {"cmds": [
+        ("moving_platform", 10, -4, 4, "horizontal", 8),
+        ("coin", 10, -7), ("coin", 11, -7), ("coin", 12, -7),
+        ("question", 20, -4),
+        ("goomba",  2, 0),
+        ("red_koopa", 24),
+    ], "gaps": [(8, 18)]},
 ]
 
 
@@ -201,6 +323,9 @@ class Level:
         self.tiles:   list = []
         self.enemies: list = []
         self.clouds:  list = []
+        self.coins:   list = []
+        self.items:   list = []
+        self._moving_platforms: list = []
 
         self._chunk_right    = 0.0
         self._cull_left      = -200.0
@@ -245,6 +370,7 @@ class Level:
             score += e.check_mario_collision(mario)
 
             if (hasattr(e, 'vel_x') and e.vel_x == 0
+                    and getattr(e, '_was_moving', True)
                     and not getattr(e, '_squished', False)
                     and not e.dead):
                 from entities.koopa import Koopa
@@ -273,6 +399,34 @@ class Level:
                 surviving.append(t)
         self.tiles = surviving
 
+        # Update moving platforms
+        for mp in self._moving_platforms:
+            mp.update(dt)
+            if (not mario.dead
+                    and mp.rect.left - 4 <= mario.rect.centerx <= mp.rect.right + 4
+                    and abs(mario.rect.bottom - mp.rect.top) <= 6
+                    and mario.on_ground):
+                mario.world_x += mp.delta_x
+                mario.world_y += mp.delta_y
+                mario._update_rect()
+        self._moving_platforms = [mp for mp in self._moving_platforms
+                                  if mp.world_x > camera_x - S.SCREEN_WIDTH]
+
+        # Update coins
+        nearby_tiles = self._visible_tiles(camera_x)
+        for c in self.coins[:]:
+            c.update(dt, mario)
+            if c.dead:
+                self.coins.remove(c)
+        self.coins = [c for c in self.coins if c.world_x > camera_x - S.SCREEN_WIDTH]
+
+        # Update items (mushroom slides, fire flower waits)
+        for item in self.items[:]:
+            item.update(dt, mario, nearby_tiles)
+            if item.dead:
+                self.items.remove(item)
+        self.items = [i for i in self.items if i.world_x > camera_x - S.SCREEN_WIDTH]
+
         for c in self.clouds[:]:
             c.update(dt)
             if c.world_x < camera_x - 200:
@@ -296,6 +450,10 @@ class Level:
             t.draw(screen, camera_x)
         for e in self.enemies:
             e.draw(screen, camera_x)
+        for coin in self.coins:
+            coin.draw(screen, camera_x)
+        for item in self.items:
+            item.draw(screen, camera_x)
 
     # ── Helpers ───────────────────────────────────────────────────────────────
     def get_all_tiles(self) -> list:
@@ -311,6 +469,13 @@ class Level:
         left  = camera_x - S.TILE_SIZE
         right = camera_x + S.SCREEN_WIDTH + S.TILE_SIZE
         return [t for t in self.tiles if left <= t.world_x <= right]
+
+    def _spawn_item(self, kind: str, wx: float, wy: float):
+        from entities.item import Mushroom, FireFlower
+        if kind == "mushroom":
+            self.items.append(Mushroom(wx, wy, self.sprites))
+        elif kind == "fire_flower":
+            self.items.append(FireFlower(wx, wy, self.sprites))
 
     # ── Chunk spawner ─────────────────────────────────────────────────────────
     def _choose_chunk(self) -> dict:
@@ -353,10 +518,28 @@ class Level:
                     self.tiles.append(BrickTile(wx, wy, self.sprites, self.particles))
 
             elif kind == "question":
+                import random as _rnd
                 wx = ox + cmd[1] * ts
                 wy = gy + cmd[2] * ts
                 if wx > SAFE_START:
-                    self.tiles.append(QuestionTile(wx, wy, self.sprites, self.particles))
+                    contents = cmd[3] if len(cmd) > 3 else (
+                        _rnd.choices(
+                            ["coin", "mushroom", "fire_flower"],
+                            weights=[70, 20, 10]
+                        )[0]
+                    )
+                    self.tiles.append(
+                        QuestionTile(wx, wy, self.sprites, self.particles,
+                                     contents=contents,
+                                     on_spawn=self._spawn_item)
+                    )
+
+            elif kind == "coin":
+                cx = ox + cmd[1] * ts
+                cy = gy + cmd[2] * ts
+                if cx > SAFE_START:
+                    from entities.coin import Coin
+                    self.coins.append(Coin(cx, cy, self.sprites))
 
             elif kind == "pipe":
                 wx = ox + cmd[1] * ts
@@ -382,6 +565,26 @@ class Level:
                 ey = gy - ts * 2
                 if ex > 1800:
                     self.enemies.append(Koopa(ex, ey, self.sprites, red=True))
+
+            elif kind == "piranha":
+                ex = ox + cmd[1] * ts
+                pipe_top_y = gy - ts   # 2-tile pipe, top at GROUND_Y - ts
+                if ex > 1800:
+                    from entities.piranha import Piranha
+                    self.enemies.append(Piranha(ex, pipe_top_y, self.sprites))
+
+            elif kind == "moving_platform":
+                # cmd = ("moving_platform", rel_x, rel_y, width_tiles, mode, travel_tiles)
+                wx   = ox + cmd[1] * ts
+                wy   = gy + cmd[2] * ts
+                wt   = cmd[3]
+                mode = cmd[4]
+                trvl = cmd[5]
+                if wx > SAFE_START:
+                    from world.platform import MovingPlatform
+                    mp = MovingPlatform(wx, wy, wt, mode, trvl, self.sprites)
+                    self.tiles.append(mp)
+                    self._moving_platforms.append(mp)
 
         # Ground tiles — skip any tile index in a gap range
         for i in range(-2, CHUNK_WIDTH + 4):

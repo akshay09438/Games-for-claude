@@ -45,8 +45,9 @@ class HUD:
         dist_m = int(distance_px / 100)
         key = (self._displayed_score, lives, dist_m)
         if key != self._last_key:
-            hearts = "♥ " * lives + "♡ " * max(0, S.INITIAL_LIVES - lives)
-            text = f"{hearts.strip()}   SCORE {self._displayed_score}   DIST {dist_m}m   |   {CONTROLS}"
+            filled = "♥" * lives
+            empty  = "-" * max(0, S.INITIAL_LIVES - lives)
+            text = f"[{filled}{empty}]  SCORE {self._displayed_score}  DIST {dist_m}m  |  {CONTROLS}"
             self._cached_shadow = font.render(text, True, S.BLACK)
             self._cached_main   = font.render(text, True, S.WHITE)
             self._last_key = key

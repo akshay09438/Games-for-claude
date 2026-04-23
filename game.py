@@ -32,6 +32,7 @@ class _AsyncKeys:
 from generate_sprites import build_sprites
 from systems.camera   import Camera
 from systems.particle import ParticleSystem
+from systems.sound    import sounds   # noqa — initialises mixer as side-effect
 from world.level      import Level
 from entities.mario   import Mario
 from entities.heart   import Heart
@@ -78,7 +79,7 @@ class Game:
         self.level.generate_initial(S.SCREEN_WIDTH)
 
         spawn_x = S.SCREEN_WIDTH * 0.35
-        spawn_y = S.GROUND_Y - S.TILE_SIZE * 2
+        spawn_y = S.GROUND_Y - S.TILE_SIZE * 2 + 2
         self.mario = Mario(
             world_x   = spawn_x,
             world_y   = spawn_y,
@@ -156,8 +157,14 @@ class Game:
                 self._respawn_timer = 0.0
                 if self.lives > 0:
                     self.lives -= 1
-                    respawn_x = self.camera.x + S.SCREEN_WIDTH * 0.35
-                    self.mario.respawn(respawn_x, self._spawn_y)
+                    raw_x = self.camera.x + S.SCREEN_WIDTH * 0.35
+                    nearby = self.level.get_nearby_tiles(raw_x, margin=15)
+                    ground = [t for t in nearby if t.kind == "ground" and t.solid]
+                    if ground:
+                        respawn_x = min(ground, key=lambda t: abs(t.world_x - raw_x)).world_x
+                    else:
+                        respawn_x = raw_x
+                    self.mario.respawn(respawn_x, S.GROUND_Y - S.TILE_SIZE * 2 + 2)
                 else:
                     # No lives left — game over
                     if self.score > self.high_score:
